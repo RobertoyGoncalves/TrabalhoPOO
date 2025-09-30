@@ -1,76 +1,53 @@
 from peewee import *
 from datetime import datetime
 
-# cria o banco de dados sqlite com o nome email_system.db
+# Cria o banco de dados sqlite com o nome email_system.db
 db = SqliteDatabase("email_system.db")
 
-# classe base para os modelos usarem o mesmo banco
+# Classe base para os modelos usarem o mesmo banco
 class BaseModel(Model):
     class Meta:
         database = db
 
-# tabela para armazenar os remetentes
+# Tabela para armazenar os remetentes
 class Remetente(BaseModel):
-    nome = CharField()              # nome do remetente
-    emailAddress = CharField()      # email do remetente
+    nome = CharField()
+    # Adicionado unique=True para evitar emails duplicados
+    emailAddress = CharField(unique=True)
 
-# tabela para armazenar os destinatários
+    # Facilita a exibição do objeto em listboxes e comboboxes
+    def __str__(self):
+        return f"{self.nome} <{self.emailAddress}>"
+
+# Tabela para armazenar os destinatários
 class Destinatario(BaseModel):
-    nome = CharField()              # nome do destinatário
-    emailAddress = CharField()      # email do destinatário
+    nome = CharField()
+    # Adicionado unique=True para evitar emails duplicados
+    emailAddress = CharField(unique=True)
 
-# tabela para armazenar os emails enviados
+    # Facilita a exibição do objeto em listboxes e comboboxes
+    def __str__(self):
+        return f"{self.nome} <{self.emailAddress}>"
+
+# Tabela para armazenar os emails enviados
 class Email(BaseModel):
-    titulo = CharField()                          # título do email
-    corpo = TextField()                           # corpo do email
-    dataEnvio = DateTimeField(default=datetime.now)  # data e hora de envio
-    remetente = ForeignKeyField(Remetente, backref="emails")  # quem enviou
+    titulo = CharField()
+    corpo = TextField()
+    dataEnvio = DateTimeField(default=datetime.now)
+    remetente = ForeignKeyField(Remetente, backref="emails_enviados")
 
-# tabela para relacionar email com vários destinatários
+# Tabela para relacionar email com vários destinatários (Muitos-para-Muitos)
 class EmailDestinatario(BaseModel):
-    email = ForeignKeyField(Email, backref="destinatarios")             # email enviado
-    destinatario = ForeignKeyField(Destinatario, backref="emails")      # quem recebeu
+    email = ForeignKeyField(Email, backref="destinatarios_rel")
+    destinatario = ForeignKeyField(Destinatario, backref="emails_recebidos")
 
-# conecta com o banco de dados
-db.connect()
+# Função para inicializar o banco de dados de forma segura
+def inicializar_banco():
+    db.connect(reuse_if_open=True)
+    db.create_tables([Remetente, Destinatario, Email, EmailDestinatario])
+    db.close()
 
-# cria as tabelas se ainda não existirem
-db.create_tables([Remetente, Destinatario, Email, EmailDestinatario])
-from peewee import *
-from datetime import datetime
-
-# cria o banco de dados sqlite com o nome email_system.db
-db = SqliteDatabase("email_system.db")
-
-# classe base para os modelos usarem o mesmo banco
-class BaseModel(Model):
-    class Meta:
-        database = db
-
-# tabela para armazenar os remetentes
-class Remetente(BaseModel):
-    nome = CharField()              # nome do remetente
-    emailAddress = CharField()      # email do remetente
-
-# tabela para armazenar os destinatários
-class Destinatario(BaseModel):
-    nome = CharField()              # nome do destinatário
-    emailAddress = CharField()      # email do destinatário
-
-# tabela para armazenar os emails enviados
-class Email(BaseModel):
-    titulo = CharField()                          # título do email
-    corpo = TextField()                           # corpo do email
-    dataEnvio = DateTimeField(default=datetime.now)  # data e hora de envio
-    remetente = ForeignKeyField(Remetente, backref="emails")  # quem enviou
-
-# tabela para relacionar email com vários destinatários
-class EmailDestinatario(BaseModel):
-    email = ForeignKeyField(Email, backref="destinatarios")             # email enviado
-    destinatario = ForeignKeyField(Destinatario, backref="emails")      # quem recebeu
-
-# conecta com o banco de dados
-db.connect()
-
-# cria as tabelas se ainda não existirem
-db.create_tables([Remetente, Destinatario, Email, EmailDestinatario])
+# Executa a inicialização se o script for chamado diretamente
+if __name__ == '__main__':
+    inicializar_banco()
+    print("Banco de dados e tabelas criados com sucesso.")
